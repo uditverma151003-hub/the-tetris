@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>THE TETRIS &mdash; {{ name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <div id="gameMeta" data-name="{{ name }}" data-difficulty="{{ difficulty }}" style="display:none;"></div>
+</head>
+<body class="game-body">
+<div class="scanlines"></div>
+
+<!-- DESKTOP LAYOUT -->
+<div id="desktopLayout">
+  <div class="top-bar">
+    <div class="player-tag">&#128126; <span>{{ name }}</span></div>
+    <div class="top-btns">
+      <button class="icon-btn" id="soundBtn" onclick="toggleSound()">&#128266; SFX</button>
+      <button class="icon-btn" id="pauseBtn" onclick="pauseGame()">&#9208; PAUSE</button>
+      <a class="icon-btn" href="/" style="text-decoration:none;">&#127968; MENU</a>
+    </div>
+  </div>
+  <div class="game-layout">
+    <!-- LEFT -->
+    <div class="side-panel">
+      <div class="panel-box" data-label="HOLD">
+        <div class="mini-canvas-wrap">
+          <canvas id="holdCanvas" class="mini" width="110" height="70"></canvas>
+        </div>
+        <div style="font-family:'VT323',monospace;font-size:12px;color:#553333;text-align:center;margin-top:4px;letter-spacing:1px;">C / SHIFT</div>
+      </div>
+      <div class="panel-box" data-label="CONTROLS" style="padding-top:18px;">
+        <div class="controls-info">
+          <div><span>LR</span> MOVE</div>
+          <div><span>UP </span> ROTATE</div>
+          <div><span>DN </span> SOFT DROP</div>
+          <div><span>SPC</span> HARD DROP</div>
+          <div><span>C  </span> HOLD</div>
+          <div><span>P  </span> PAUSE</div>
+        </div>
+      </div>
+    </div>
+    <!-- CENTER -->
+    <div>
+      <div class="canvas-wrap" style="position:relative;">
+        <canvas id="gameCanvas" width="280" height="560"></canvas>
+        <div class="overlay" id="pauseOverlay">
+          <div class="overlay-title">PAUSED</div>
+          <div class="overlay-sub">PRESS P TO RESUME</div>
+          <button class="overlay-btn" onclick="pauseGame()">RESUME</button>
+          <a class="overlay-btn" href="/" style="text-decoration:none;">MAIN MENU</a>
+        </div>
+        <div class="overlay" id="gameOverOverlay">
+          <div class="overlay-title" style="animation:blink 0.8s step-end infinite;">GAME OVER</div>
+          <div style="font-size:8px;color:#774422;letter-spacing:2px;">FINAL SCORE</div>
+          <div class="overlay-score" id="goScore">0</div>
+          <div class="overlay-stats">
+            LEVEL &nbsp;<span id="goLevel" style="color:#FFD700;">1</span>&nbsp;&nbsp;
+            LINES &nbsp;<span id="goLines" style="color:#00FF55;">0</span>
+          </div>
+          <div style="font-size:8px;color:#FF1A1A;letter-spacing:2px;margin-top:8px;">TOP SCORES</div>
+          <div id="miniLb" class="mini-lb" style="width:220px;"></div>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center;">
+            <button class="overlay-btn" onclick="location.reload()">PLAY AGAIN</button>
+            <a class="overlay-btn" href="/" style="text-decoration:none;">MENU</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- RIGHT -->
+    <div class="side-panel">
+      <div class="panel-box" data-label="NEXT">
+        <div class="mini-canvas-wrap">
+          <canvas id="nextCanvas" class="mini" width="110" height="70"></canvas>
+        </div>
+      </div>
+      <div class="score-box" data-label="SCORE"><span class="score-val" id="score">0</span></div>
+      <div class="score-box" data-label="LEVEL"><span class="score-val" id="level">1</span></div>
+      <div class="score-box" data-label="LINES"><span class="score-val" id="lines">0</span></div>
+      <div class="diff-badge {{ difficulty }}">{{ difficulty | upper }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE LAYOUT -->
+<div id="mobileLayout">
+  <div class="mob-topbar">
+    <div class="mob-logo">THE TETRIS</div>
+    <div class="mob-stats">
+      <div class="mob-stat"><span class="mob-stat-label">SCORE</span><span class="mob-stat-val" id="mScore">0</span></div>
+      <div class="mob-stat"><span class="mob-stat-label">LVL</span><span class="mob-stat-val" id="mLevel">1</span></div>
+      <div class="mob-stat"><span class="mob-stat-label">LINES</span><span class="mob-stat-val" id="mLines">0</span></div>
+    </div>
+    <div class="mob-btns">
+      <button class="mob-icon-btn" id="mSoundBtn" onclick="toggleSound()">&#128266;</button>
+      <button class="mob-icon-btn" onclick="pauseGame()">&#9208;</button>
+      <a class="mob-icon-btn" href="/">&#127968;</a>
+    </div>
+  </div>
+
+  <div id="mobCanvasOuter">
+    <div style="position:relative;" id="mobCanvasWrap">
+      <canvas id="mobGameCanvas"></canvas>
+      <div class="overlay" id="mobPauseOverlay">
+        <div class="overlay-title" style="font-size:15px;">PAUSED</div>
+        <div class="overlay-sub" style="font-size:8px;">TAP RESUME</div>
+        <button class="overlay-btn" style="font-size:9px;" onclick="pauseGame()">RESUME</button>
+        <a class="overlay-btn" href="/" style="text-decoration:none;font-size:9px;">MENU</a>
+      </div>
+      <div class="overlay" id="mobGameOverOverlay">
+        <div class="overlay-title" style="animation:blink 0.8s step-end infinite;font-size:13px;">GAME OVER</div>
+        <div style="font-size:7px;color:#774422;letter-spacing:2px;">FINAL SCORE</div>
+        <div class="overlay-score" id="mGoScore" style="font-size:34px;">0</div>
+        <div class="overlay-stats" style="font-size:17px;">
+          LVL <span id="mGoLevel" style="color:#FFD700;">1</span>&nbsp;
+          LINES <span id="mGoLines" style="color:#00FF55;">0</span>
+        </div>
+        <div style="font-size:7px;color:#FF1A1A;letter-spacing:2px;margin-top:6px;">TOP SCORES</div>
+        <div id="mobMiniLb" class="mini-lb" style="width:200px;max-height:110px;"></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
+          <button class="overlay-btn" style="font-size:8px;padding:10px 14px;" onclick="location.reload()">AGAIN</button>
+          <a class="overlay-btn" href="/" style="text-decoration:none;font-size:8px;padding:10px 14px;">MENU</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mob-hud">
+    <div class="mob-hud-piece">
+      <div class="mob-hud-label">HOLD</div>
+      <canvas id="mobHoldCanvas" width="66" height="44" style="image-rendering:pixelated;display:block;margin:0 auto;"></canvas>
+      <div style="font-family:'VT323',monospace;font-size:10px;color:#553333;text-align:center;margin-top:2px;letter-spacing:1px;">C / SHIFT</div>
+    </div>
+
+    <div class="mob-gesture-hint">
+      <div class="gesture-row">
+        <div class="gesture-item">
+          <svg class="gesture-svg" width="52" height="30" viewBox="0 0 52 30">
+            <defs>
+              <marker id="aL" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <polygon points="6,0 6,6 0,3" fill="#FF1A1A"/>
+              </marker>
+              <marker id="aR" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto">
+                <polygon points="0,0 0,6 6,3" fill="#FF1A1A"/>
+              </marker>
+            </defs>
+            <line x1="22" y1="15" x2="5"  y2="15" stroke="#FF1A1A" stroke-width="2.5" marker-end="url(#aL)"/>
+            <line x1="30" y1="15" x2="47" y2="15" stroke="#FF1A1A" stroke-width="2.5" marker-end="url(#aR)"/>
+            <circle cx="26" cy="15" r="5" fill="none" stroke="#FF8C00" stroke-width="1.8"/>
+            <circle cx="26" cy="15" r="2" fill="#FF8C00"/>
+          </svg>
+          <div class="gesture-label">SWIPE &#8592;&#8594;<br>MOVE</div>
+        </div>
+        <div class="gesture-item">
+          <svg class="gesture-svg" width="30" height="36" viewBox="0 0 30 36">
+            <circle cx="15" cy="12" r="9"  fill="none" stroke="#FFD700" stroke-width="2.2"/>
+            <circle cx="15" cy="12" r="3.5" fill="#FFD700"/>
+            <line   x1="15" y1="21" x2="15" y2="33" stroke="#FFD700" stroke-width="2.5"/>
+            <polyline points="9,28 15,33 21,28" fill="none" stroke="#FFD700" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>
+          <div class="gesture-label">TAP<br>ROTATE</div>
+        </div>
+        <div class="gesture-item">
+          <svg class="gesture-svg" width="30" height="44" viewBox="0 0 30 44">
+            <defs>
+              <marker id="aD1" markerWidth="6" markerHeight="6" refX="3" refY="0" orient="auto">
+                <polygon points="0,0 6,0 3,6" fill="#00FF55"/>
+              </marker>
+              <marker id="aD2" markerWidth="6" markerHeight="6" refX="3" refY="0" orient="auto">
+                <polygon points="0,0 6,0 3,6" fill="#FF8C00"/>
+              </marker>
+            </defs>
+            <line x1="15" y1="2"  x2="15" y2="18" stroke="#00FF55" stroke-width="2.5" marker-end="url(#aD1)"/>
+            <line x1="15" y1="23" x2="15" y2="39" stroke="#FF8C00" stroke-width="2.5" stroke-dasharray="4 3" marker-end="url(#aD2)"/>
+          </svg>
+          <div class="gesture-label"><span style="color:#00FF55;">&#8595; SOFT</span><br><span style="color:#FF8C00;">FAST=DROP</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mob-hud-piece">
+      <div class="mob-hud-label">NEXT</div>
+      <canvas id="mobNextCanvas" width="66" height="44" style="image-rendering:pixelated;display:block;margin:0 auto;"></canvas>
+      <div class="diff-badge {{ difficulty }}" style="font-size:7px;padding:2px 4px;margin-top:3px;text-align:center;">{{ difficulty | upper }}</div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/sounds.js') }}"></script>
+<script src="{{ url_for('static', filename='js/game.js') }}"></script>
+<script>
+  const IS_MOBILE = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth <= 768;
+  if (IS_MOBILE) {
+    document.getElementById('desktopLayout').style.display = 'none';
+    document.getElementById('mobileLayout').style.display  = 'flex';
+  }
+  window.addEventListener('load', () => initGame({ mobile: IS_MOBILE }));
+  ['touchstart','click'].forEach(evt =>
+    document.addEventListener(evt, () => {
+      try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch(e){}
+    }, { once: true })
+  );
+</script>
+</body>
+</html>

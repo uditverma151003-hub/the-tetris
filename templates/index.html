@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THE TETRIS</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23FF1A1A'/><text y='24' font-size='22'>🟥</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="index-body">
+
+  <!-- Falling tetrominos bg -->
+  <canvas id="bgCanvas"></canvas>
+  <div class="scanlines"></div>
+
+  <div class="index-container">
+
+    <!-- ── Title ── -->
+    <div class="title-wrap">
+      <div class="title-main">THE<br>TETRIS</div>
+      <div class="title-sub">★ INSERT COIN TO PLAY ★</div>
+    </div>
+
+    <!-- ── Two column: play + leaderboard ── -->
+    <div class="index-cols">
+
+      <!-- Play card -->
+      <div class="card" style="max-width:340px;">
+        <div class="input-label">ENTER YOUR NAME</div>
+        <input
+          type="text"
+          id="playerName"
+          class="arcade-input"
+          placeholder="PLAYER 1"
+          maxlength="15"
+          autocomplete="off"
+          spellcheck="false"
+        >
+
+        <div class="input-label" style="margin-top:22px;">SELECT DIFFICULTY</div>
+        <div class="diff-row">
+          <button class="diff-btn" data-diff="easy">EASY</button>
+          <button class="diff-btn active" data-diff="medium">MEDIUM</button>
+          <button class="diff-btn" data-diff="hard">HARD</button>
+        </div>
+
+        <!-- Difficulty descriptions -->
+        <div id="diffDesc" style="font-family:'VT323',monospace;font-size:17px;color:#774422;margin-top:12px;min-height:40px;letter-spacing:1px;line-height:1.4;"></div>
+
+        <button class="play-btn" id="playBtn">
+          ▶ &nbsp;INSERT COIN
+        </button>
+
+        <div style="font-family:'VT323',monospace;font-size:14px;color:#442211;text-align:center;margin-top:14px;letter-spacing:1px;line-height:1.6;">
+          ← → MOVE &nbsp;|&nbsp; ↑/X ROTATE &nbsp;|&nbsp; ↓ SOFT DROP<br>
+          SPACE HARD DROP &nbsp;|&nbsp; C/SHIFT HOLD &nbsp;|&nbsp; P PAUSE
+        </div>
+      </div>
+
+      <!-- Leaderboard card -->
+      <div class="card" style="max-width:400px;">
+        <div class="lb-header">🏆 &nbsp;HIGH SCORES&nbsp; 🏆</div>
+        <div id="lbList">
+          <div class="lb-loading">LOADING SCORES...</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /index-container -->
+
+  <script src="{{ url_for('static', filename='js/bg-animation.js') }}"></script>
+  <script>
+    // ── Difficulty descriptions
+    const DESCS = {
+      easy:   '🟢 Relaxed pace. Perfect for beginners. Speed increases slowly.',
+      medium: '🟡 Balanced challenge. Classic Tetris feel. Recommended.',
+      hard:   '🔴 Fast from the start. Only for pros. Speed ramps up hard.',
+    };
+
+    let selectedDiff = 'medium';
+    document.getElementById('diffDesc').textContent = DESCS[selectedDiff];
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedDiff = btn.dataset.diff;
+        document.getElementById('diffDesc').textContent = DESCS[selectedDiff];
+      });
+    });
+
+    document.getElementById('playerName').addEventListener('keydown', e => {
+      if (e.key === 'Enter') startGame();
+    });
+
+    document.getElementById('playBtn').addEventListener('click', startGame);
+
+    function startGame() {
+      const name = document.getElementById('playerName').value.trim() || 'PLAYER 1';
+      const btn  = document.getElementById('playBtn');
+      btn.textContent = '⌛ LOADING...';
+      btn.disabled    = true;
+      window.location.href = `/game?name=${encodeURIComponent(name)}&difficulty=${selectedDiff}`;
+    }
+
+    // ── Leaderboard
+    async function loadLB() {
+      try {
+        const res  = await fetch('/api/leaderboard');
+        const data = await res.json();
+        const el   = document.getElementById('lbList');
+
+        if (!data.length) {
+          el.innerHTML = '<div class="lb-empty">NO SCORES YET — BE THE FIRST!</div>';
+          return;
+        }
+
+        const MEDALS = ['🥇','🥈','🥉'];
+        const DIFF_COLORS = { easy: '#00FF55', medium: '#FFD700', hard: '#FF1A1A' };
+
+        el.innerHTML = data.map((e, i) => `
+          <div class="lb-row ${i===0?'gold':i===1?'silver':i===2?'bronze':''}">
+            <span class="lb-rank">${MEDALS[i] || '#'+(i+1)}</span>
+            <span class="lb-name">${escHtml(e.name)}</span>
+            <span class="lb-score">${Number(e.score).toLocaleString()}</span>
+            <span class="lb-diff" style="color:${DIFF_COLORS[e.difficulty]||'#888'}">${e.difficulty.toUpperCase()}</span>
+          </div>`).join('');
+      } catch {
+        document.getElementById('lbList').innerHTML = '<div class="lb-empty">COULD NOT LOAD SCORES</div>';
+      }
+    }
+
+    function escHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    loadLB();
+  </script>
+</body>
+</html>
